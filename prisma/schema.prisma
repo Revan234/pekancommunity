@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PageLayout {
+  LANDING
+  ORGANIZATION
+  GALLERY
+  INFO
+  COMPONENT_CUSTOM
+}
+
+enum NavPlacement {
+  HEADER
+  FOOTER
+  DASHBOARD
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  LOGO
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  role         AdminRole      @default(VIEWER)
+  isActive     Boolean        @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     AdminSession[]
+  mediaAssets  MediaAsset[]
+  auditLogs    AuditLog[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model SiteSetting {
+  id                  String   @id @default("default")
+  siteName            String   @default("PekanCommunity")
+  tagline             String   @default("Satu komunitas. Banyak cerita.")
+  heroLabel           String   @default("PEKANBARU, INDONESIA — COMMUNITY NETWORK")
+  heroHeadline        String   @default("Satu komunitas. Banyak cerita.")
+  heroDescription     String   @default("Pusat jaringan komunitas, organisasi, dan aliansi kreatif di Pekanbaru. Dibangun dengan disiplin, solidaritas, dan identitas yang kuat.")
+  heroVideoUrl        String?
+  heroPosterUrl       String?
+  logoUrl             String?
+  primaryCtaLabel     String   @default("Jelajahi Organisasi")
+  primaryCtaHref      String   @default("#organizations")
+  secondaryCtaLabel   String   @default("Lihat Komunitas")
+  secondaryCtaHref    String   @default("#activities")
+  headerCtaLabel      String   @default("Jelajahi")
+  headerCtaHref       String   @default("#organizations")
+  aboutTitle          String   @default("Tentang PekanCommunity")
+  aboutDescription    String   @default("PekanCommunity menghubungkan berbagai organisasi dengan karakter unik dalam satu ekosistem digital yang terkurasi, aman, dan berkelas.")
+  footerText          String   @default("© 2026 PekanCommunity — Pekanbaru, Indonesia.")
+  ctrlPEnabled        Boolean  @default(true)
+  sessionTtlHours     Int      @default(12)
+  updatedAt           DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model MediaAsset {
+  id           String     @id @default(cuid())
+  title        String
+  fileName     String
+  url          String
+  mimeType     String
+  sizeBytes    Int
+  kind         MediaKind  @default(IMAGE)
+  altText      String?
+  uploadedById String?
+  uploadedBy   AdminUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+
+  @@index([kind])
+  @@map("media_assets")
+}
+
+model Organization {
+  id            String     @id @default(cuid())
+  slug          String     @unique
+  name          String
+  displayTitle  String
+  subtitle      String
+  description   String
+  themeKey      String     @default("darklights")
+  logoUrl       String?
+  heroMediaUrl  String?
+  heroMediaType String     @default("image")
+  hasClans      Boolean    @default(false)
+  isPublished   Boolean    @default(true)
+  sortOrder     Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  clans         Clan[]
+  members       Member[]
+  activities    Activity[]
+
+  @@map("organizations")
+}
+
+model Clan {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  slug           String
+  name           String
+  description    String?
+  logoUrl        String?
+  accentColor    String       @default("#DC2626")
+  isActive       Boolean      @default(true)
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  members        Member[]
+
+  @@unique([organizationId, slug])
+  @@map("clans")
+}
+
+model Member {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clanId         String?
+  clan           Clan?        @relation(fields: [clanId], references: [id], onDelete: SetNull)
+  displayName    String
+  roleTitle      String
+  bio            String?
+  avatarUrl      String?
+  isVisible      Boolean      @default(true)
+  isArchived     Boolean      @default(false)
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, isArchived, isVisible])
+  @@map("members")
+}
+
+model Activity {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  slug           String
+  summary        String
+  content        String?
+  coverUrl       String?
+  category       String          @default("Community")
+  eventDate      DateTime        @default(now())
+  status         PublishStatus   @default(PUBLISHED)
+  sortOrder      Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  images         ActivityImage[]
+
+  @@unique([organizationId, slug])
+  @@index([status, eventDate])
+  @@map("activities")
+}
+
+model ActivityImage {
+  id         String   @id @default(cuid())
+  activityId String
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  imageUrl   String
+  caption    String?
+  sortOrder  Int      @default(0)
+
+  @@map("activity_images")
+}
+
+model Page {
+  id              String           @id @default(cuid())
+  title           String
+  slug            String           @unique
+  description     String?
+  thumbnailUrl    String?
+  icon            String?
+  status          PublishStatus    @default(DRAFT)
+  layout          PageLayout       @default(LANDING)
+  menuOrder       Int              @default(0)
+  showInHeader    Boolean          @default(false)
+  showInFooter    Boolean          @default(false)
+  showInDashboard Boolean          @default(true)
+  buttonLabel     String?
+  buttonUrl       String?
+  buttonPosition  String           @default("hero")
+  buttonVisible   Boolean          @default(false)
+  blocks          Json             @default("[]")
+  customHtml      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  navItems        NavigationItem[]
+
+  @@index([status, menuOrder])
+  @@map("pages")
+}
+
+model NavigationItem {
+  id         String       @id @default(cuid())
+  label      String
+  href       String
+  placement  NavPlacement @default(HEADER)
+  isExternal Boolean      @default(false)
+  isVisible  Boolean      @default(true)
+  sortOrder  Int          @default(0)
+  pageId     String?
+  page       Page?        @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([placement, isVisible, sortOrder])
+  @@map("navigation_items")
+}
+
+model AiSetting {
+  id               String   @id @default(cuid())
+  orgSlug          String   @unique
+  botName          String   @default("DarkLights AI")
+  avatarUrl        String?
+  welcomeMessage   String   @default("Selamat datang di DarkLights AI. Tanyakan seputar sejarah, clan, dan aktivitas publik The Yakuzami Organizations.")
+  systemPrompt     String   @default("Kamu adalah DarkLights AI, asisten resmi untuk informasi publik DarkLights — The Yakuzami Organizations di PekanCommunity. Jawab dengan sopan, ringkas, dan hanya berdasarkan informasi publik.")
+  isEnabled        Boolean  @default(true)
+  maxMessageLength Int      @default(500)
+  updatedAt        DateTime @updatedAt
+
+  @@map("ai_settings")
+}
+
+model AuditLog {
+  id         String     @id @default(cuid())
+  actorId    String?
+  actor      AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorEmail String?
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([entityType])
+  @@map("audit_logs")
+}

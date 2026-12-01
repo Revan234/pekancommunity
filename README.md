@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PekanCommunity Web Platform
 
-## Getting Started
+Platform web multi-halaman untuk jaringan komunitas **PekanCommunity** (Pekanbaru, Indonesia), mencakup dashboard utama, **DarkLights — The Yakuzami Organizations** (dengan 3 clan: Ryuvaries, Shavarah, Migra Anggles + DarkLights AI), aliansi **Brother Till Death**, serta **Admin CMS** lengkap dengan Page Manager dan RBAC.
 
-First, run the development server:
+## Arsitektur & Teknologi
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Framework**: Next.js 16 (App Router) + TypeScript
+- **Styling**: Tailwind CSS v4 (tema dark/obsidian + aksen crimson)
+- **Database & ORM**: PostgreSQL (Neon / Supabase) + Prisma ORM (`prisma/schema.prisma`)
+- **Validasi**: Zod (server-side validation)
+- **Autentikasi**: Session berbasis database (`AdminSession`) + cookie `HttpOnly`, `SameSite=Lax`, `Secure` (production) dengan tanda tangan HMAC-SHA256 & hashing password `bcryptjs`
+- **Media Storage**: Vercel Blob (`@vercel/blob`) untuk production, dengan fallback lokal `public/uploads/` saat mode development
+- **AI Assistant**: Route server-side `/api/ai/darklights` dengan rate limiting dan fallback aman
+
+## Struktur Proyek
+
+```text
+├── prisma/
+│   ├── schema.prisma          # Skema PostgreSQL & relasi data
+│   └── seed.ts                # Data awal (Super Admin, SiteSetting, Orgs, Clans, Sample)
+├── src/
+│   ├── app/
+│   │   ├── page.tsx                              # Dashboard Publik PekanCommunity
+│   │   ├── organizations/darklights/page.tsx     # DarkLights / The Yakuzami Organizations
+│   │   ├── organizations/brother-till-death/page.tsx # Brother Till Death (tanpa clan badge)
+│   │   ├── p/[slug]/page.tsx                     # Halaman Dinamis dari Page Manager
+│   │   ├── admin/login/page.tsx                  # Halaman Login Admin
+│   │   ├── admin/page.tsx                        # Admin Dashboard CMS
+│   │   └── api/                                  # Auth, Admin CRUD, Media Upload, DarkLights AI
+│   ├── components/
+│   │   ├── PublicHeader.tsx & PublicFooter.tsx
+│   │   ├── CtrlPAdminShortcut.tsx                # Shortcut Ctrl+P (membuka modal login)
+│   │   ├── MemberDirectory.tsx
+│   │   ├── DarkLightsAiChat.tsx
+│   │   ├── PageBlockRenderer.tsx                 # Page builder + sandboxed custom HTML
+│   │   └── admin/                                # AdminDashboardClient & AdminCommandPalette
+│   └── lib/                                      # auth, prisma, rbac, rate-limit, sanitize, validation
+├── .env.example
+├── SECURITY.md
+└── README.md
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Instalasi Lokal
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Salin file environment**
+   ```bash
+   cp .env.example .env
+   ```
+   Isi `DATABASE_URL` (PostgreSQL dari Neon/Supabase/lokal), `AUTH_SECRET` (minimal 32 karakter acak, misal `openssl rand -hex 32`), serta opsional `AI_API_KEY` dan `BLOB_READ_WRITE_TOKEN`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Install dependensi**
+   ```bash
+   npm install
+   ```
 
-## Learn More
+3. **Jalankan migrasi database & seed**
+   ```bash
+   npx prisma migrate dev --name init
+   npm run db:seed
+   ```
+   > **Penting**: Segera ubah password akun Super Admin default setelah login pertama kali.
 
-To learn more about Next.js, take a look at the following resources:
+4. **Jalankan server development**
+   ```bash
+   npm run dev
+   ```
+   Buka `http://localhost:3000`. Tekan `Ctrl + P` di halaman publik atau buka `/admin/login` untuk masuk ke Admin Dashboard.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pengujian Build Production
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run build
+npm run start
+```
 
-## Deploy on Vercel
+## Panduan Deployment ke Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push repository ke GitHub/GitLab/Bitbucket.
+2. Buat proyek baru di **Vercel** dan hubungkan repository.
+3. Hubungkan database PostgreSQL (Neon atau Supabase) dan **Vercel Blob** di tab *Storage*.
+4. Tambahkan **Environment Variables** di Vercel Project Settings:
+   - `DATABASE_URL`
+   - `AUTH_SECRET` (acak 64 hex karakter)
+   - `APP_URL` (contoh: `https://pekancommunity.vercel.app`)
+   - `BLOB_READ_WRITE_TOKEN`
+   - `AI_API_KEY`, `AI_API_BASE_URL`, `AI_MODEL` (opsional untuk DarkLights AI)
+5. Jalankan migrasi ke database production sebelum/saat deploy:
+   ```bash
+   npx prisma migrate deploy
+   npm run db:seed
+   ```
+6. Deploy dan verifikasi seluruh halaman publik, login admin (`/admin/login`), shortcut `Ctrl + P`, serta upload media.
