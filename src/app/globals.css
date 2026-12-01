@@ -56,3 +56,53 @@ body {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(220, 38, 38, 0.7), transparent);
 }
+
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splashLine {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splashPulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-hero-1 {
+  animation: heroFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.animate-hero-2 {
+  animation: heroFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+.animate-hero-3 {
+  animation: heroFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
+}
+.animate-hero-4 {
+  animation: heroFadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.46s both;
+}
+.animate-splash-line {
+  transform-origin: left center;
+  animation: splashLine 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.animate-splash-pulse {
+  animation: splashPulse 1.4s ease-in-out infinite;
+}

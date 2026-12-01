@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Calendar, Shield, Users, Sparkles } from "lucide-react";
 import { PublicHeader } from "@/components/PublicHeader";
 import { PublicFooter } from "@/components/PublicFooter";
+import { IntroSplash } from "@/components/IntroSplash";
+import { Reveal } from "@/components/Reveal";
 import { getPublicDashboardData } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +14,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#060608] text-[#F5F5F7]">
+      <IntroSplash siteName={settings.siteName} />
       <PublicHeader
         siteName={settings.siteName}
         logoUrl={settings.logoUrl}
@@ -51,22 +54,22 @@ export default async function HomePage() {
 
           <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pb-24">
             <div className="max-w-3xl">
-              <div className="mb-6 inline-flex items-center gap-2.5 border border-white/10 bg-black/50 px-3.5 py-1.5 backdrop-blur-sm">
+              <div className="animate-hero-1 mb-6 inline-flex items-center gap-2.5 border border-white/10 bg-black/50 px-3.5 py-1.5 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
                 <span className="font-mono text-[11px] tracking-[0.22em] text-zinc-300 uppercase">
                   {settings.heroLabel}
                 </span>
               </div>
 
-              <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl lg:leading-[1.04]">
+              <h1 className="animate-hero-2 text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl lg:leading-[1.04]">
                 {settings.heroHeadline}
               </h1>
 
-              <p className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
+              <p className="animate-hero-3 mt-6 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
                 {settings.heroDescription}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="animate-hero-4 mt-8 flex flex-wrap items-center gap-4">
                 <Link
                   href={settings.primaryCtaHref}
                   className="inline-flex items-center gap-2.5 bg-red-600 px-6 py-3.5 text-xs font-semibold tracking-widest text-white uppercase transition hover:bg-red-500"
@@ -120,7 +123,8 @@ export default async function HomePage() {
         {/* ABOUT / COMMUNITY SUMMARY */}
         <section id="about" className="border-b border-white/10 py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+            <Reveal>
+              <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
                 <p className="font-mono text-xs tracking-[0.22em] text-red-500 uppercase">
                   02 / IDENTITAS JARINGAN
@@ -154,28 +158,32 @@ export default async function HomePage() {
                   </div>
                 </div>
               </div>
-            </div>
+              </div>
+            </Reveal>
           </div>
         </section>
 
         {/* ORGANIZATIONS DIRECTORY */}
         <section id="organizations" className="border-b border-white/10 bg-[#09090C] py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="font-mono text-xs tracking-[0.22em] text-red-500 uppercase">
-                  03 / ORGANISASI & ALIANSI
+            <Reveal>
+              <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <p className="font-mono text-xs tracking-[0.22em] text-red-500 uppercase">
+                    03 / ORGANISASI & ALIANSI
+                  </p>
+                  <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                    Entitas dalam Jaringan
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm text-zinc-400">
+                  Pilih organisasi untuk menjelajahi struktur, anggota, aktivitas terbaru, dan asisten komunitas.
                 </p>
-                <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Entitas dalam Jaringan
-                </h2>
               </div>
-              <p className="max-w-md text-sm text-zinc-400">
-                Pilih organisasi untuk menjelajahi struktur, anggota, aktivitas terbaru, dan asisten komunitas.
-              </p>
-            </div>
+            </Reveal>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <Reveal delayMs={100}>
+              <div className="grid gap-6 lg:grid-cols-2">
               {organizations.map((org) => {
                 const isDarkLights = org.slug === "darklights";
                 return (
@@ -274,7 +282,8 @@ export default async function HomePage() {
                   </article>
                 );
               })}
-            </div>
+              </div>
+            </Reveal>
 
             {/* Dynamic Published Dashboard Pages */}
             {dashboardPages.length > 0 && (
